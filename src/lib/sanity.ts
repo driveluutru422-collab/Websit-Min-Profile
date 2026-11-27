@@ -6,6 +6,13 @@ const dataset = process.env.SANITY_DATASET || "production";
 /** True once SANITY_PROJECT_ID is set; until then the site uses sample-data.ts. */
 export const sanityEnabled = Boolean(projectId);
 
+/**
+ * Search engines may index the site only once it shows real content (Sanity
+ * connected). The sample content — invented name, clients and awards — must
+ * never end up in Google. ALLOW_INDEXING=true overrides this.
+ */
+export const indexingAllowed = sanityEnabled || process.env.ALLOW_INDEXING === "true";
+
 export const sanity: SanityClient | null = projectId
   ? createClient({
       projectId,

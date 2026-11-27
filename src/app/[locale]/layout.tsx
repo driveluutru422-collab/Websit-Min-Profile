@@ -10,6 +10,7 @@ import { Header } from "@/components/header/Header";
 import { isLocale, locales, ogLocale, t } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getSettings } from "@/lib/content";
+import { indexingAllowed } from "@/lib/sanity";
 import { ogImageUrl } from "@/lib/metadata";
 import "../globals.css";
 
@@ -68,6 +69,8 @@ export async function generateMetadata(): Promise<Metadata> {
       images: cover ? [{ url: ogImageUrl(cover.url), width: 1200, height: 630 }] : [],
     },
     twitter: { card: "summary_large_image" },
+    // sample content (no CMS yet): keep every page out of search results
+    robots: indexingAllowed ? undefined : { index: false, follow: false },
   };
 }
 

@@ -112,17 +112,22 @@ git push -u origin main
 
 ## 4. Triển khai lên Hostinger
 
-Cần gói **Business Web Hosting** hoặc **Cloud**. Các gói Premium / Single không chạy được ứng dụng Node.js.
+Cần gói **Business / Không giới hạn** hoặc **Cloud**. Các gói Đơn (Single) / Premium không chạy được ứng dụng Node.js.
 
-1. hPanel → **Websites** → **Add website** → **Node.js Apps** (Web App) → **Import Git repository**.
-2. Kết nối GitHub và chọn repo này, nhánh `main`.
-3. Thiết lập build (Hostinger thường tự nhận ra Next.js):
-   - Node.js version: **22.x** (hoặc mới hơn)
+1. hPanel → **Websites** → **Create site** → **Web App**.
+2. **Connect a domain**: chọn tên miền (tên miền miễn phí đi kèm gói, hoặc tên miền đã có), hoặc **Continue with temporary domain** để chạy thử trên địa chỉ `…hostingersite.com` trước.
+3. **Deploy your web app** → **Import your Git repository** → **Connect with GitHub** → **Authorize** → chọn repo này → **Next**.
+4. **Build configuration** (Hostinger tự nhận ra Next.js — kiểm tra lại):
+   - Framework preset: **Next.js** · Branch: `main` · Root directory: để mặc định (gốc repo)
+   - Node version: **22.x** (hoặc 24.x) · Package manager: **npm**
    - Build command: `npm run build`
-   - Start command: `npm start`
-4. **Environment variables**: thêm các biến trong bảng bên dưới.
-5. Bấm **Deploy**. Từ đó, mỗi lần push lên `main`, Hostinger sẽ tự build lại.
-6. Gắn tên miền và bật SSL trong hPanel.
+5. **Environment Variables** → **Add**: chép từng dòng từ file `.env.hostinger` (tạo sẵn trên máy, không có trên GitHub) — ít nhất `SITE_URL`, `REVALIDATE_SECRET` và nhóm `SMTP_*`.
+6. **Continue** → **Deploy**. Xem tiến trình ở **Build logs**; xong sẽ hiện **Deployment completed!** kèm đường dẫn website.
+7. Từ đó, **mỗi lần push lên `main`, Hostinger tự build và triển khai lại**.
+
+> **Đổi biến môi trường sau này** (ví dụ thêm `SANITY_PROJECT_ID`): sửa ở **Environment Variables** rồi bấm **Settings & Redeploy** → Redeploy, vì nhiều trang được dựng sẵn lúc build.
+>
+> **Chặn Google khi chưa có nội dung thật:** chừng nào chưa có `SANITY_PROJECT_ID`, website tự báo cho Google *không* lập chỉ mục (robots.txt + thẻ noindex), để thông tin mẫu “Nguyễn Văn A” không lên kết quả tìm kiếm. Kết nối Sanity xong là tự mở lại. (Muốn mở sớm: thêm `ALLOW_INDEXING=true`.)
 
 ### Biến môi trường
 
@@ -140,6 +145,7 @@ Cần gói **Business Web Hosting** hoặc **Cloud**. Các gói Premium / Single
 | `SMTP_USER` | cho form liên hệ | Email tạo trong Hostinger, ví dụ `hello@tenban.com` |
 | `SMTP_PASS` | cho form liên hệ | Mật khẩu của email đó |
 | `CONTACT_TO` | — | Email nhận tin nhắn (mặc định = `SMTP_USER`) |
+| `ALLOW_INDEXING` | — | `true` để cho Google lập chỉ mục khi chưa kết nối Sanity (mặc định: chặn) |
 
 Xem mẫu trong `.env.example`. **Không commit file `.env.local` lên GitHub.**
 
