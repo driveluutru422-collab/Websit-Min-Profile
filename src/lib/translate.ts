@@ -33,12 +33,14 @@ Rules:
 - If a string is already English, return it unchanged.`;
 
 /**
- * Gemini answers 429 / 5xx when it is overloaded ("This model is currently
+ * Gemini answers 5xx when it is overloaded ("This model is currently
  * experiencing high demand"). That usually passes within seconds, so those
  * answers are retried a few times before giving up. The waits stay short:
  * the host stops an idle Node.js process after a few minutes.
+ * 429 (quota or rate limit used up) is not retried: on the free tier every
+ * retry spends one more of the day's few requests.
  */
-const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRY_STATUSES = new Set([500, 502, 503, 504]);
 const RETRY_DELAYS_MS = [3_000, 8_000, 20_000];
 
 async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
