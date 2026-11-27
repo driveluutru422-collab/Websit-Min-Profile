@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
     // Tailwind's CSS is ~12 KB: shipping it inside the HTML removes a
     // render-blocking request, which matters most on a first visit over 4G.
     inlineCss: true,
+    // Run the Tailwind loader in worker threads instead of child processes.
+    // On Hostinger's build servers the child Node process exits before
+    // Turbopack can connect to it over a socket, which fails the whole build
+    // ("node process exited before we could connect to it").
+    turbopackPluginRuntimeStrategy: "workerThreads",
   },
   async redirects() {
     return [{ source: "/", destination: "/vi", permanent: false }];
