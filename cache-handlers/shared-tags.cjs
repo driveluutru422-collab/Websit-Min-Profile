@@ -23,9 +23,14 @@ const { tagsManifest } = require("next/dist/server/lib/incremental-cache/tags-ma
 const FILE_NAME = "shared-tags.json";
 let file = path.join(process.cwd(), ".next", "cache", FILE_NAME);
 
+console.info(`[shared-tags] pid ${process.pid} loaded, cwd ${process.cwd()}`);
+
 /** The page cache is told where the build folder is; use it once known. */
 function useServerDistDir(serverDistDir) {
-  if (serverDistDir) file = path.join(serverDistDir, "..", "cache", FILE_NAME);
+  if (!serverDistDir) return;
+  const next = path.join(serverDistDir, "..", "cache", FILE_NAME);
+  if (next !== file) console.info(`[shared-tags] pid ${process.pid} file ${next}`);
+  file = next;
 }
 
 function readShared() {
@@ -48,7 +53,10 @@ function pullTags() {
         merged[key] = shared[key];
       }
     }
-    if (merged) tagsManifest.set(tag, merged);
+    if (merged) {
+      tagsManifest.set(tag, merged);
+      console.info(`[shared-tags] pid ${process.pid} picked up "${tag}" from another process`);
+    }
   }
 }
 
@@ -75,6 +83,7 @@ function pushTags(tags) {
       fs.writeFileSync(file, JSON.stringify(data));
       fs.rmSync(tmp, { force: true });
     }
+    console.info(`[shared-tags] pid ${process.pid} wrote ${tags.join(", ")} to ${file}`);
   } catch (error) {
     console.warn("[shared-tags] could not write", file, error.message);
   }
