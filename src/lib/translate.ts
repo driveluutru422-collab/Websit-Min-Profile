@@ -32,9 +32,31 @@ Rules:
 - Keep the tone, line breaks and roughly the same length. Do not add notes, quotes or explanations.
 - If a string is already English, return it unchanged.`;
 
+/**
+ * Gemini answers 429 / 5xx when it is overloaded ("This model is currently
+ * experiencing high demand"). That usually passes within seconds, so those
+ * answers are retried a few times before giving up. The waits stay short:
+ * the host stops an idle Node.js process after a few minutes.
+ */
+const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRY_DELAYS_MS = [3_000, 8_000, 20_000];
+
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(90_000) });
+    const delay = RETRY_DELAYS_MS[attempt];
+    if (res.ok || !RETRY_STATUSES.has(res.status) || delay === undefined) return res;
+    await res.body?.cancel();
+    console.warn(
+      `[translate] Gemini ${res.status}, retrying in ${delay / 1000}s (attempt ${attempt + 2} of ${RETRY_DELAYS_MS.length + 1})`,
+    );
+    await new Promise((r) => setTimeout(r, delay));
+  }
+}
+
 async function gemini(texts: string[]): Promise<string[]> {
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  const res = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
     body: JSON.stringify({
@@ -45,7 +67,6 @@ async function gemini(texts: string[]): Promise<string[]> {
         responseSchema: { type: "ARRAY", items: { type: "STRING" } },
       },
     }),
-    signal: AbortSignal.timeout(90_000),
   });
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 400)}`);
   const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
