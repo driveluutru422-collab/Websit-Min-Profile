@@ -23,6 +23,13 @@ const nextConfig: NextConfig = {
     // ("node process exited before we could connect to it").
     turbopackPluginRuntimeStrategy: "workerThreads",
   },
+  // Hostinger runs several Node.js processes per site. These handlers share
+  // cache invalidations between them, so publishing in Sanity (webhook →
+  // /api/revalidate) refreshes every process at once. See cache-handlers/.
+  cacheHandler: require.resolve("./cache-handlers/cache-handler.cjs"),
+  cacheHandlers: {
+    default: require.resolve("./cache-handlers/use-cache-handler.cjs"),
+  },
   async redirects() {
     return [{ source: "/", destination: "/vi", permanent: false }];
   },

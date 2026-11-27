@@ -18,7 +18,10 @@ export const sanity: SanityClient | null = projectId
       projectId,
       dataset,
       apiVersion: "2025-01-01",
-      useCdn: true,
+      // Results are cached by Next.js and refetched only after a publish
+      // (webhook) or once an hour, so read straight from the API: the API CDN
+      // can still hold the old version for a moment right after a publish.
+      useCdn: false,
       perspective: "published",
     })
   : null;
